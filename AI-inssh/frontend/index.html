@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Ops Terminal Assistant</title>
+<!-- PWA 支持：应用清单 + 主题色 -->
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#3b82f6">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AI运维终端">
+<link rel="apple-touch-icon" href="/icons/icon-192.png">
+<link rel="stylesheet" href="vendor/xterm/xterm.css?v=3">
+<link rel="stylesheet" href="css/style.css?v=3">
+</head>
+<body>
+<div id="app">
+
+  <!-- ═══════════ 顶部工具栏 ═══════════ -->
+  <header id="toolbar">
+    <div class="logo">
+      <span class="logo-icon">▣</span>
+      <span class="logo-text">AI Ops Terminal</span>
+      <span class="logo-sub">运维终端助手</span>
+    </div>
+    <div class="toolbar-spacer"></div>
+    <div class="toolbar-actions">
+      <button id="btn-connect" class="tb-btn primary" title="新建 SSH 连接 (Ctrl+N)">➕ 新建连接</button>
+      <button id="btn-ai-settings" class="tb-btn" title="AI 模型设置">⚙ AI 设置</button>
+      <button id="btn-toggle-chat" class="tb-btn" title="显示/隐藏 AI 面板">◧ AI 面板</button>
+    </div>
+  </header>
+
+  <!-- ═══════════ 会话标签页 ═══════════ -->
+  <nav id="tabs-bar">
+    <div class="tabs-scroll" id="tabs"></div>
+    <div class="tab-add" id="tab-add" title="新建连接">＋</div>
+    <div class="tab-empty-hint" id="tab-hint">尚未连接任何设备 —— 点击「新建连接」或「＋」</div>
+  </nav>
+
+  <!-- ═══════════ 主体：左 AI 对话 / 右 终端 ═══════════ -->
+  <main id="main">
+
+    <!-- 左侧 AI 面板 -->
+    <aside id="chat-panel">
+      <div class="chat-header">
+        <div class="chat-title">🤖 AI 运维助手</div>
+        <label class="switch" title="终端报错后自动调用 AI 分析">
+          <input type="checkbox" id="auto-fix" checked>
+          <span class="slider"></span>
+          <span class="switch-label">自动排错</span>
+        </label>
+      </div>
+
+      <div class="chat-modes" id="chat-modes">
+        <button class="mode-btn active" data-mode="generate" title="自然语言 → 设备命令">🛠 生成命令</button>
+        <button class="mode-btn" data-mode="chat" title="自由对话">💬 对话</button>
+        <button class="mode-btn" data-mode="explain" title="解释命令作用与风险">📖 解释</button>
+        <button class="mode-btn" data-mode="troubleshoot" title="分析报错并给出修复">🔍 排错</button>
+      </div>
+
+      <div class="device-chip" id="device-chip">
+        <span class="dot"></span><span id="device-chip-text">未连接设备</span>
+      </div>
+
+      <div class="chat-messages" id="chat-messages"></div>
+
+      <div class="chat-input-wrap">
+        <textarea id="chat-input" rows="2" placeholder="例如：把 G0/0/1 口配置为 access，加入 vlan 10"></textarea>
+        <div class="chat-input-bar">
+          <span class="hint">Enter 发送 · Shift+Enter 换行</span>
+          <button id="btn-send" class="send-btn">发送 ⏎</button>
+        </div>
+      </div>
+    </aside>
+
+    <div id="splitter" title="拖拽调整宽度"></div>
+
+    <!-- 右侧终端区域 -->
+    <section id="term-area">
+      <div class="term-toolbar">
+        <span class="term-title" id="term-title">未连接终端</span>
+        <div class="term-actions">
+          <button id="btn-copy" class="mini-btn" title="复制选中内容">📋 复制</button>
+          <button id="btn-explain-sel" class="mini-btn" title="用 AI 解释终端中选中的命令">🤖 解释选中</button>
+          <button id="btn-reconnect" class="mini-btn" title="重新连接当前会话">⟲ 重连</button>
+          <button id="btn-disconnect" class="mini-btn danger" title="断开当前会话">✕ 断开</button>
+        </div>
+      </div>
+      <div id="terminal" class="term-host"></div>
+      <div id="term-placeholder" class="term-placeholder">
+        <div class="ph-box">
+          <div class="ph-icon">▣</div>
+          <div class="ph-title">AI Ops Terminal Assistant</div>
+          <div class="ph-sub">左侧「新建连接」创建 SSH 会话 · 一句话让 AI 生成命令并一键下发</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ═══════════ 底部状态栏 ═══════════ -->
+  <footer id="status-bar">
+    <span class="status-dot off" id="status-dot"></span>
+    <span id="status-text">未连接</span>
+    <span class="sep">│</span>
+    <span id="status-device">设备: --</span>
+    <span class="sep">│</span>
+    <span id="status-ai">AI: 未配置</span>
+    <span class="spacer"></span>
+    <span id="status-safety">🛡 安全拦截: 开</span>
+    <span id="status-clock" class="clock"></span>
+  </footer>
+</div>
+
+<!-- 弹窗挂载点 -->
+<div id="modal-root"></div>
+<div id="toast-root"></div>
+
+<script src="vendor/xterm/xterm.js?v=3"></script>
+<script src="vendor/xterm/xterm-addon-fit.js?v=3"></script>
+<script src="js/api.js?v=3"></script>
+<script src="js/safety.js?v=3"></script>
+<script src="js/terminal.js?v=3"></script>
+<script src="js/chat.js?v=3"></script>
+<script src="js/conn.js?v=3"></script>
+<script src="js/app.js?v=3"></script>
+
+<!-- PWA Service Worker 注册：失败静默降级，不影响主流程 -->
+<script>
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === '127.0.0.1' || location.hostname === 'localhost')) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('/service-worker.js').catch(function () {
+        /* 注册失败（如私有模式/不支持）静默降级，页面功能完全正常 */
+      });
+    });
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "ai": {
+    "base_url": "https://api.deepseek.com/v1",
+    "api_key": "sk-21a6208119d4461fb9e414fca6bf964d",
+    "model": "deepseek-v4-pro",
+    "timeout": 90
+  },
+  "app": {
+    "host": "127.0.0.1",
+    "port": 8080,
+    "auto_troubleshoot": true,
+    "confirm_medium": true,
+    "use_netmiko_detect": false,
+    "legacy_compat": true
+  }
+}
